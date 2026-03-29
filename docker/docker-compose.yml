@@ -1,0 +1,90 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Graph-Based Recommendation Engine — Docker Compose
+# ═══════════════════════════════════════════════════════════════════════════
+# Services:
+#   1. neo4j     — Graph database (nodes, relationships, graph queries)
+#   2. mongodb   — Document store (metadata, cache, batch results)
+#   3. app       — FastAPI recommendation engine
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Neo4j — Graph Database
+  # ─────────────────────────────────────────────────────────────────────────
+  neo4j:
+    image: neo4j:5-community
+    container_name: graph-rec-neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # HTTP (browser UI)
+      - "7687:7687"   # Bolt protocol
+    environment:
+      - NEO4J_AUTH=neo4j/recommendation_engine_2024
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_server_memory_heap_initial__size=512m
+      - NEO4J_server_memory_heap_max__size=1G
+      - NEO4J_server_memory_pagecache_size=512m
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "recommendation_engine_2024", "RETURN 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rec-network
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # MongoDB — Document store + cache
+  # ─────────────────────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: graph-rec-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rec-network
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # FastAPI Application
+  # ─────────────────────────────────────────────────────────────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: graph-rec-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env.docker
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ../data:/app/data
+    networks:
+      - rec-network
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  mongo_data:
+
+networks:
+  rec-network:
+    driver: bridge

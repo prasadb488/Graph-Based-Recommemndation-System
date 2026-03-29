@@ -1,0 +1,55 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Graph-Based Recommendation Engine — .gitignore
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data (large files)
+data/raw/
+data/processed/
+data/*.json
+*.zip
+
+# Environment
+.env
+.env.local
+.env.docker
+
+# Docker volumes
+neo4j_data/
+mongo_data/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Benchmark outputs
+data/benchmark_results.json
+
+# Visualization outputs
+*.png
+!docs/*.png
